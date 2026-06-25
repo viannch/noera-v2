@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>@viann | Noera V2</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="shortcut icon" href="yao.webp"/>
+    <link rel="stylesheet" href="style.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+        <!-- Library untuk Parsing Markdown (Kode & Teks AI) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+
+
+</head>
+<body>
+    
+    <div id="loading-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 9999; display: flex; align-items: center; justify-content: center;">
+    <video id="loading-video" width="100%" height="100%" muted playsinline style="object-fit: cover;">
+        <source src="loading.mp4" type="video/mp4">
+        Browser Anda tidak mendukung video.
+    </video>
+</div>
+
+ <div id="custom-notify"></div>
+ 
+     <div id="delete-confirm-modal" class="custom-modal-overlay">
+        <div class="custom-modal-box">
+            <div class="modal-icon"><i class="ri-delete-bin-6-line"></i></div>
+            <h3 class="modal-title">Hapus Obrolan?</h3>
+            <p class="modal-text">Tindakan ini tidak dapat dibatalkan. Riwayat percakapan akan terhapus permanen.</p>
+            <div class="modal-actions">
+                <button class="modal-btn btn-cancel" onclick="closeDeleteModal()">Batal</button>
+                <button class="modal-btn btn-delete" id="confirm-delete-btn">Hapus</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="money-prompt-modal" class="custom-modal-overlay" style="display: none; z-index: 99999;">
+    <div class="custom-modal-content">
+        <div class="modal-header">
+            <h3>Nominal Uang</h3>
+        </div>
+        <p>Masukkan jumlah uang yang ingin diberikan:</p>
+        
+        <div class="modal-input-group">
+            <span class="currency-symbol">Rp</span>
+        <input type="text" inputmode="numeric" id="money-amount-input" placeholder="Masukkan jumlah..." autocomplete="off">
+        </div>
+        
+        <div class="modal-actions">
+            <button id="money-cancel-btn" class="modal-btn cancel-btn">Batal</button>
+            <button id="money-confirm-btn" class="modal-btn confirm-btn">Konfirmasi</button>
+        </div>
+    </div>
+</div>
+
+    
+    <!-- =========================================
+         LAYAR CUSTOMIZE AI (MODERN 1-CLICK)
+         ========================================= -->
+    <div class="settings-container" id="customize-screen" style="display: none; opacity: 0; transition: all 0.5s ease; z-index: 800;">
+        <header class="chat-header" style="justify-content: flex-start; gap: 15px;">
+            <button class="icon-btn" onclick="closeAiCustomize()" title="Kembali"><i class="ri-arrow-left-line"></i></button>
+            <h2 style="font-size: 1.1rem; font-weight: 600;">Customize AI</h2>
+        </header>
+
+        <div class="settings-content">
+            <!-- Edit Foto Profil AI -->
+            <div class="setting-group center-content" style="border: none; background: transparent; padding-top: 0; box-shadow: none;">
+                <div class="profile-pic-wrapper" title="Ganti Foto Profil AI" style="width: 120px; height: 120px;">
+                    <label for="ai-upload-pic" style="cursor: pointer; display: block; position: relative; border-radius: 50%; overflow: hidden; width: 100%; height: 100%; border: 2px solid rgba(255,255,255,0.1);">
+                        <img id="customize-ai-pic" src="noerav2.png" alt="AI Profile">
+                        <div class="pic-overlay"><i class="ri-camera-fill"></i></div>
+                    </label>
+                    <input type="file" id="ai-upload-pic" accept="image/*" style="display: none;" onchange="handleAiProfilePicUpload(event)">
+                </div>
+            </div>
+
+            <!-- Edit Nama AI (Dengan Tombol Centang) -->
+            <div class="setting-group">
+                <label>Nama Asisten AI</label>
+                <div class="input-with-btn">
+                    <input type="text" id="customize-ai-name" placeholder="Contoh: Noera V2" value="Noera V2" maxlength="15">
+                    <button class="save-btn icon-only" onclick="saveAiNameInstantly()" title="Simpan"><i class="ri-check-line"></i></button>
+                </div>
+            </div>
+
+            <!-- Edit Bio / Status (Dengan Tombol Centang) -->
+            <div class="setting-group">
+                <label>Status / Bio AI</label>
+                <div class="input-with-btn">
+                    <input type="text" id="customize-ai-bio" placeholder="Contoh: noERA V2" value="noERA V2" maxlength="25">
+                    <button class="save-btn icon-only" onclick="saveAiBioInstantly()" title="Simpan"><i class="ri-check-line"></i></button>
+                </div>
+            </div>
+            <!-- Tombol simpan besar sudah dihapus sepenuhnya -->
+        </div>
+    </div>
+
+
+    <div class="settings-container" id="badge-screen" style="display: none; opacity: 0; transition: all 0.5s ease; z-index: 800;">
+        <header class="chat-header" style="justify-content: flex-start; gap: 15px;">
+            <button class="icon-btn" onclick="closeBadgeScreen()" title="Kembali"><i class="ri-arrow-left-line"></i></button>
+            <h2 style="font-size: 1.1rem; font-weight: 600;">Pilih Badge AI</h2>
+        </header>
+        <div class="settings-content">
+            <div class="setting-group modern-badge-selector-group" style="margin-top: 0;">
+<div class="modern-badge-grid">
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('none', '')" id="badge-none">
+        <div class="badge-icon"><i class="ri-forbid-line"></i></div><span>Kosong</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('image', 'yao.webp')" id="badge-yao.webp">
+        <div class="badge-icon"><img src="yao.webp" alt="Verified"></div><span>Noera</span>
+    </div>
+    
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-robot-2-fill')" id="badge-ri-robot-2-fill">
+        <div class="badge-icon"><i class="ri-robot-2-fill"></i></div><span>Robot</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-vip-crown-fill')" id="badge-ri-vip-crown-fill">
+        <div class="badge-icon"><i class="ri-vip-crown-fill"></i></div><span>Crown</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-code-s-slash-line')" id="badge-ri-code-s-slash-line">
+        <div class="badge-icon"><i class="ri-code-s-slash-line"></i></div><span>Dev</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-sparkling-fill')" id="badge-ri-sparkling-fill">
+        <div class="badge-icon"><i class="ri-sparkling-fill"></i></div><span>Magic</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-blaze-fill')" id="badge-ri-blaze-fill">
+        <div class="badge-icon"><i class="ri-blaze-fill"></i></div><span>Fire</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-heart-3-fill')" id="badge-ri-heart-3-fill">
+        <div class="badge-icon"><i class="ri-heart-3-fill"></i></div><span>Love</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-star-fill')" id="badge-ri-star-fill">
+        <div class="badge-icon"><i class="ri-star-fill"></i></div><span>Star</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-shield-check-fill')" id="badge-ri-shield-check-fill">
+        <div class="badge-icon"><i class="ri-shield-check-fill"></i></div><span>Admin</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-planet-fill')" id="badge-ri-planet-fill">
+        <div class="badge-icon"><i class="ri-planet-fill"></i></div><span>Planet</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-rocket-2-fill')" id="badge-ri-rocket-2-fill">
+        <div class="badge-icon"><i class="ri-rocket-2-fill"></i></div><span>Rocket</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-ghost-smile-fill')" id="badge-ri-ghost-smile-fill">
+        <div class="badge-icon"><i class="ri-ghost-smile-fill"></i></div><span>Ghost</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-sword-fill')" id="badge-ri-sword-fill">
+        <div class="badge-icon"><i class="ri-sword-fill"></i></div><span>Sword</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-gamepad-fill')" id="badge-ri-gamepad-fill">
+        <div class="badge-icon"><i class="ri-gamepad-fill"></i></div><span>Gamer</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-music-2-fill')" id="badge-ri-music-2-fill">
+        <div class="badge-icon"><i class="ri-music-2-fill"></i></div><span>Music</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-leaf-fill')" id="badge-ri-leaf-fill">
+        <div class="badge-icon"><i class="ri-leaf-fill"></i></div><span>Nature</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-moon-clear-fill')" id="badge-ri-moon-clear-fill">
+        <div class="badge-icon"><i class="ri-moon-clear-fill"></i></div><span>Moon</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-sun-fill')" id="badge-ri-sun-fill">
+        <div class="badge-icon"><i class="ri-sun-fill"></i></div><span>Sun</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-award-fill')" id="badge-ri-award-fill">
+        <div class="badge-icon"><i class="ri-award-fill"></i></div><span>Award</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-terminal-box-fill')" id="badge-ri-terminal-box-fill">
+        <div class="badge-icon"><i class="ri-terminal-box-fill"></i></div><span>Term</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-cpu-line')" id="badge-ri-cpu-line">
+        <div class="badge-icon"><i class="ri-cpu-line"></i></div><span>CPU</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-fingerprint-fill')" id="badge-ri-fingerprint-fill">
+        <div class="badge-icon"><i class="ri-fingerprint-fill"></i></div><span>Secure</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-quill-pen-fill')" id="badge-ri-quill-pen-fill">
+        <div class="badge-icon"><i class="ri-quill-pen-fill"></i></div><span>Writer</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-check-double-fill')" id="badge-ri-check-double-fill">
+        <div class="badge-icon"><i class="ri-check-double-fill"></i></div><span>Check</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-bug-fill')" id="badge-ri-bug-fill">
+        <div class="badge-icon"><i class="ri-bug-fill"></i></div><span>Bug</span>
+    </div>
+    <div class="modern-badge-card ai-badge-btn" onclick="selectAiBadge('icon', 'ri-flashlight-fill')" id="badge-ri-flashlight-fill">
+        <div class="badge-icon"><i class="ri-flashlight-fill"></i></div><span>Flash</span>
+    </div>
+</div>
+
+            </div>
+        </div>
+    </div>
+
+      <div class="settings-container" id="sifat-screen" style="display: none; opacity: 0; transition: all 0.5s ease; z-index: 800;">
+        <header class="chat-header" style="justify-content: flex-start; gap: 15px;">
+            <button class="icon-btn" onclick="closeSifatScreen()" title="Kembali"><i class="ri-arrow-left-line"></i></button>
+            <h2 style="font-size: 1.1rem; font-weight: 600;">Library Sifat</h2>
+        </header>
+        <div class="settings-content">
+<div class="sifat-path-wrapper">
+    <div class="sifat-path-main-line"></div>
+
+    <div class="sifat-node ai-sifat-btn active-badge" id="ai-sifat-default" onclick="selectAiSifat('default')">
+        <div class="node-dot"></div>
+        <div class="node-connector"></div>
+        <div class="sifat-nametag">
+            <img src="noerav2.png" class="sifat-avatar" alt="Default">
+            <div class="sifat-info">
+                <h3>Noera V2</h3>
+                <p>Sistem Default Asli</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="sifat-node ai-sifat-btn" id="ai-sifat-yaoguang" onclick="selectAiSifat('yaoguang')">
+        <div class="node-dot"></div>
+        <div class="node-connector"></div>
+        <div class="sifat-nametag">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnPwKM7aXytQHBff2LfBxDDde5MM1lutVSYodOvXJZJhNZ5M997pYBsarV&s=10" class="sifat-avatar" alt="Yao Guang">
+            <div class="sifat-info">
+                <h3>Yao Guang</h3>
+                <p>Honkai: Star Rail</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="sifat-node ai-sifat-btn" id="ai-sifat-changli" onclick="selectAiSifat('changli')">
+        <div class="node-dot"></div>
+        <div class="node-connector"></div>
+        <div class="sifat-nametag">
+            <img src="https://i.pinimg.com/236x/bf/5d/05/bf5d05409b5b509bb3e7a988bf89649b.jpg" class="sifat-avatar" alt="Changli">
+            <div class="sifat-info">
+                <h3>Changli</h3>
+                <p>Wuthering Waves</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="sifat-node ai-sifat-btn" id="ai-sifat-castorice" onclick="selectAiSifat('castorice')">
+        <div class="node-dot"></div>
+        <div class="node-connector"></div>
+        <div class="sifat-nametag">
+            <img src="https://blog.rrqtopup.com/wp-content/uploads/2025/04/Valentine27s_Day_2025_Castorice-1000x768.webp" class="sifat-avatar" alt="Castorice">
+            <div class="sifat-info">
+                <h3>Castorice</h3>
+                <p>Honkai: Star Rail</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="sifat-node ai-sifat-btn" id="ai-sifat-silverwolf" onclick="selectAiSifat('silverwolf')">
+        <div class="node-dot"></div>
+        <div class="node-connector"></div>
+        <div class="sifat-nametag">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcREq0_gTU0tr1XzhyrgWAm329KD69FwxLRIWz5l6KyWI4A0DKU4fm5eonJd&s=10" class="sifat-avatar" alt="Silver Wolf">
+            <div class="sifat-info">
+                <h3>Silver Wolf</h3>
+                <p>Honkai: Star Rail</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="sifat-node ai-sifat-btn" id="ai-sifat-cyrene" onclick="selectAiSifat('cyrene')">
+        <div class="node-dot"></div>
+        <div class="node-connector"></div>
+        <div class="sifat-nametag">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQev9_qrXl7rbVQ0Zg-MZlsPqBlMzhqe_waMRsjpgqA5w&s=10" class="sifat-avatar" alt="Cyrene">
+            <div class="sifat-info">
+                <h3>Cyrene</h3>
+                <p>Honkai: Star Rail</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="sifat-node ai-sifat-btn" id="ai-sifat-evanescia" onclick="selectAiSifat('evanescia')">
+        <div class="node-dot"></div>
+        <div class="node-connector"></div>
+        <div class="sifat-nametag">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQFEidH_0yu1Y5DKx0t8h554TUOBWsAGwdvB9eRfXhJlu1oF0ZJWPVQMyt1&s=10" class="sifat-avatar" alt="Evanescia">
+            <div class="sifat-info">
+                <h3>Evanescia</h3>
+                <p>Honkai: Star Rail</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="sifat-node ai-sifat-btn" id="ai-sifat-hiyuki" onclick="selectAiSifat('hiyuki')">
+        <div class="node-dot"></div>
+        <div class="node-connector"></div>
+        <div class="sifat-nametag">
+            <img src="hiyuki.png" class="sifat-avatar" alt="Hiyuki">
+            <div class="sifat-info">
+                <h3>Hiyuki</h3>
+                <p>Wuthering Waves</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="sifat-node ai-sifat-btn" id="ai-sifat-lucilla" onclick="selectAiSifat('lucilla')">
+        <div class="node-dot"></div>
+        <div class="node-connector"></div>
+        <div class="sifat-nametag">
+            <img src="lucilla.jpg" class="sifat-avatar" alt="Lucilla">
+            <div class="sifat-info">
+                <h3>Lucilla</h3>
+                <p>Wuthering Waves</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="sifat-node ai-sifat-btn" id="ai-sifat-cipher" onclick="selectAiSifat('cipher')">
+        <div class="node-dot"></div>
+        <div class="node-connector"></div>
+        <div class="sifat-nametag">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTyhlQfTLT5oP231Ca1toC6nvb8OGYIeClleKokGEh_wPRrXvDlJfyGGl4&s=10" class="sifat-avatar" alt="Cipher">
+            <div class="sifat-info">
+                <h3>Cipher</h3>
+                <p>Honkai: Star Rail</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+            
+
+            
+            <p style="font-size: 0.8rem; color: #888; text-align: center; margin-top: 25px; line-height: 1.5;">
+                Memilih sifat khusus akan <b>mengunci nama AI</b> agar tidak bisa diubah demi menjaga keaslian karakter. Foto dan Bio tetap dapat disesuaikan.
+            </p>
+        </div>
+    </div>
+
+    
+        <!-- =========================================
+         LAYAR STORE (WUTHERING WAVES JOKI)
+         ========================================= -->
+    <div class="store-container" id="store-screen" style="display: none; opacity: 0; transition: all 0.5s ease;">
+        <header class="chat-header" style="justify-content: flex-start; gap: 15px; position: fixed;">
+            <button class="icon-btn" onclick="closeStore()" title="Kembali"><i class="ri-arrow-left-line"></i></button>
+            <h2 style="font-size: 1.1rem; font-weight: 600;">Wuthering Waves Store</h2>
+        </header>
+
+        <div class="store-content" style="padding-top: 80px;">
+            
+            <h3 class="store-section-title" style="margin-top: 0;">Service Pricelist</h3>
+            
+            <!-- PRICELIST HORIZONTAL SCROLL (GESER KIRI-KANAN) -->
+            <div class="pricelist-slider">
+                
+                <!-- Card 1: Rawat Akun -->
+                <div class="price-slide-card">
+                    <div class="slide-header">Rawat Akun</div>
+                    <ul class="slide-list">
+                        <li><span>Rawat Harian</span> <strong>5k</strong></li>
+                        <li><span>Rawat Mingguan</span> <strong>30k</strong></li>
+                        <li><span>Rawat Bulanan</span> <strong>60k</strong></li>
+                    </ul>
+                </div>
+                
+                <!-- Card 2: Quest -->
+                <div class="price-slide-card">
+                    <div class="slide-header">Quest</div>
+                    <ul class="slide-list">
+                        <li><span>Main Quest</span> <strong>15k/Act</strong></li>
+                        <li><span>Story Chara</span> <strong>15k</strong></li>
+                        <li><span>Quest Explore</span> <strong>15k</strong></li>
+                        <li><span>Quest Sampingan</span> <strong>5k</strong></li>
+                    </ul>
+                </div>
+                
+                <!-- Card 3: Farming -->
+                <div class="price-slide-card">
+                    <div class="slide-header">Farming</div>
+                    <ul class="slide-list">
+                        <li><span>Spend WP Only</span> <strong>5k/Hari</strong></li>
+                        <li><span>Farming Echo</span> <strong>10k/Hari</strong></li>
+                        <li><span>Farming Mat</span> <strong>10k/Hari</strong></li>
+                    </ul>
+                </div>
+                
+                <!-- Card 4: Umum -->
+                <div class="price-slide-card">
+                    <div class="slide-header">Umum</div>
+                    <ul class="slide-list">
+                        <li><span>Build Chara</span> <strong>35k/Chara</strong></li>
+                        <li><span>Explore</span> <strong>50k/Area</strong></li>
+                    </ul>
+                </div>
+                
+                <!-- Card 5: End Game -->
+                <div class="price-slide-card">
+                    <div class="slide-header">End Game</div>
+                    <ul class="slide-list" style="text-align: center; color: #fff;">
+                        <li style="justify-content: center;">Tower of Adversity</li>
+                        <li style="justify-content: center;">Tactical Hologram</li>
+                        <li style="justify-content: center;">Whimpering Wastes</li>
+                    </ul>
+                    <div class="slide-note">(Cek price list end game di post yang disematkan)</div>
+                </div>
+
+            </div>
+
+            <h3 class="store-section-title">Rules Joki</h3>
+            
+            <!-- RULES FULL TEXT (TANPA CONTAINER) -->
+            <div class="plain-rules-text">
+                <ul>
+                    <li>JANGAN LOGIN TANPA MENGABARI.</li>
+                    <li>CHAT SESUAI JAM ONLINE.</li>
+                    <li>CUSTOMER WAJIB MEMBUAT STORY IG SETELAH JOKI SELESAI.</li>
+                    <li>AKUN IG TIDAK BOLEH DIPRIVATE.</li>
+                    <li>DILARANG MENGGUNAKAN WAVEPLATE DAN BAHAN APAPUN YANG BERHUBUNGAN DENGAN BUILD CHARACTER JIKA ORDER JOKI BUILD CHARA. APABILA MELANGGAR LARANGAN JOKI BUILD CHARA, AKAN DIBERI 2 PILIHAN, YAITU: LEPAS AKUN (NO REFUND) ATAU DENDA 30K.</li>
+                </ul>
+                <div class="rules-highlight">JIKA ADA YANG INGIN DITANYAKAN, SILAHKAN DM!</div>
+            </div>
+            
+            <div class="payment-methods">
+                PAYMENT: DANA, GOPAY, OVO, BRI, BRIMO
+            </div>
+
+            <!-- Tombol Pesan -->
+            <a href="https://www.instagram.com/legionscontract?igsh=MW43YzQxbDFvNXFiNg==" target="_blank" class="premium-order-btn">
+                <i class="ri-instagram-line"></i> Order via Instagram (@legionscontract)
+            </a>
+        </div>
+
+    </div>
+    
+    
+    <!-- =========================================
+         LAYAR DONATION / SUPPORT US
+         ========================================= -->
+    <div class="donation-container" id="donation-screen" style="display: none; opacity: 0; transition: all 0.5s ease;">
+        <header class="chat-header" style="justify-content: flex-start; gap: 15px; position: fixed;">
+            <button class="icon-btn" onclick="closeDonation()" title="Kembali"><i class="ri-arrow-left-line"></i></button>
+            <h2 style="font-size: 1.1rem; font-weight: 600;">Support Us</h2>
+        </header>
+
+        <div class="donation-content">
+            <div class="donation-modern-layout animate-item">
+                
+                <div class="qris-glow-wrapper">
+                    <div class="qris-inner">
+                        <img src="qris.jpg" alt="QRIS Noera" class="qris-img">
+                    </div>
+                </div>
+                
+                <div class="donation-text-content">
+                    <p>
+                        dukungan anda memastikan server tetap hidup dan pengembangan fitur baru terus berjalan. terima kasih telah menjadi bagian penting dari perjalanan kami.
+                    </p>
+                </div>
+                
+                <div class="donation-footer-modern">
+                    <div class="scan-icon-pulse"><i class="ri-qr-scan-2-line"></i></div>
+                    <span>scan dengan e-wallet / m-banking</span>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+
+
+    
+        <!-- =========================================
+         LAYAR ABOUT US
+         ========================================= -->
+    <div class="about-container" id="about-screen" style="display: none; opacity: 0; transition: all 0.5s ease;">
+        <header class="chat-header" style="justify-content: flex-start; gap: 15px; position: fixed;">
+            <button class="icon-btn" onclick="closeAbout()" title="Kembali"><i class="ri-arrow-left-line"></i></button>
+            <h2 style="font-size: 1.1rem; font-weight: 600;">About Us</h2>
+        </header>
+
+        <div class="about-content">
+            <!-- Mockup Bayangan di Kiri & Kanan (Desktop) -->
+            <div class="chat-mockup left-mockup"></div>
+            <div class="chat-mockup right-mockup"></div>
+
+            <div class="about-center animate-item">
+                
+                <div class="about-top-section">
+                    
+                    <h1 class="about-title">About Us</h1>
+                    
+                    <div class="about-decorator"></div>
+
+                    <h2 class="about-date">14/7/2026</h2>
+                    <p class="about-date-label">Noera V2 Launch Date</p>
+                </div>
+                
+                <div class="about-description">
+                    <p>
+                        making the best generation of ai. start learning about technologies and make the dream come true. noERA AI V2 hadir untuk merevolusi cara Anda berinteraksi dengan kecerdasan buatan.
+                    </p>
+                    <p>
+                        dibangun dengan arsitektur canggih dan antarmuka yang sangat responsif, sistem ini memadukan kecepatan komputasi tinggi dari mesin noera technologies dengan pemahaman bahasa natural yang luar biasa. kami mendesain noERA V2 tidak hanya sebagai asisten virtual, tetapi sebagai rekan kolaborasi harian yang bisa diandalkan untuk memecahkan masalah kompleks, menulis kode, hingga membantu tugas-tugas kreatif Anda tanpa batas waktu.
+                    </p>
+                </div>
+                
+<a href="https://www.tiktok.com/@ryankhunam" target="_blank" style="text-decoration: none;">
+    <div class="creator-profile">
+        <div class="creator-overlay-img"></div>
+        
+        <div class="creator-avatar-wrapper">
+            <img src="https://p16-common-sign.tiktokcdn.com/tos-alisg-avt-0068/2076b47836442a470730ef8d0431ff8c~tplv-tiktokx-cropcenter:100:100.jpeg?dr=14579&refresh_token=3e9f3fc6&x-expires=1781434800&x-signature=yMRAb2J6kBaMfZBljCNNJBbIUeQ%3D&t=4d5b0474&ps=13740610&shp=a5d48078&shcp=81f88b70&idc=my3" alt="Suaminya Changli" class="creator-avatar">
+        </div>
+        <div class="creator-info">
+            <span class="creator-name">Suaminya Changli</span>
+            <span class="creator-username">@ryankhunam</span>
+            <span class="creator-bio">Jangan lupa follow tiktok gw ya guys, terima kasih.</span>
+        </div>
+    </div>
+</a>
+
+
+            </div>
+
+
+        </div>
+    </div>
+
+<!-- =========================================
+     LAYAR REDEEM CODE
+     ========================================= -->
+<div class="settings-container" id="redeem-screen" style="display: none; opacity: 0; transition: all 0.5s ease; z-index: 800;">
+    <header class="chat-header" style="justify-content: space-between; position: fixed; z-index: 900;">
+        <div style="display: flex; gap: 15px; align-items: center;">
+            <button class="icon-btn" onclick="closeRedeem()" title="Kembali"><i class="ri-arrow-left-line"></i></button>
+            <h2 style="font-size: 1.1rem; font-weight: 600;">Redeem Code</h2>
+        </div>
+        <button id="dev-redeem-btn" class="icon-btn" onclick="openDevRedeemModal()" title="Developer: Buat Kode" style="display: none;">
+            <i class="ri-pencil-fill"></i>
+        </button>
+    </header>
+
+
+    <div class="settings-content" style="padding-top: 60px; margin-top: 20px; text-align: center;">
+        <i class="ri-gift-2-line" style="font-size: 4rem; color: #CD0F0F;"></i>
+        <h3 style="margin-top: 10px;">Tukarkan Kode</h3>
+        <p style="font-size: 0.85rem; margin-top: 5px; color: #888; margin-bottom: 25px;">Masukkan kode yang dibagikan oleh Developer untuk mendapatkan benefit NuevaPro Permanen.</p>
+
+        <div class="setting-group" style="text-align: left;">
+            <label>Kode Redeem</label>
+            <div class="input-with-btn">
+                <input type="text" id="user-redeem-input" placeholder="Masukkan kode..." style="text-transform: uppercase;">
+                <button class="save-btn icon-only" onclick="applyRedeemCode()" title="Gunakan"><i class="ri-check-line"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================
+     MODAL CREATE REDEEM CODE (DEVELOPER)
+     ========================================= -->
+<div id="dev-redeem-modal" class="custom-modal-overlay" style="z-index: 900;">
+    <div class="custom-modal-box" style="text-align: left; max-width: 90%; width: 380px;">
+        <h3 style="margin-bottom: 15px; font-size: 1.2rem; display: flex; justify-content: space-between;">
+            Buat Kode Redeem
+            <button onclick="closeDevRedeemModal()" style="background: none; border: none; color: #fff; cursor: pointer;"><i class="ri-close-line"></i></button>
+        </h3>
+        
+        <div class="setting-group" style="margin-bottom: 10px; box-shadow: none; padding: 0;">
+            <label>Kode Redeem</label>
+            <input type="text" id="dev-code-input" placeholder="Contoh: NUEVA2026" style="width: 100%; padding: 10px; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1px solid #333; color: white; text-transform: uppercase;">
+        </div>
+        
+        <div class="setting-group" style="margin-bottom: 10px; box-shadow: none; padding: 0;">
+            <label>Expired Date</label>
+            <input type="date" id="dev-exp-input" style="width: 100%; padding: 10px; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1px solid #333; color: white;">
+        </div>
+        
+        <div class="setting-group" style="margin-bottom: 20px; box-shadow: none; padding: 0;">
+            <label>Maksimal Penggunaan</label>
+            <input type="number" id="dev-max-input" placeholder="Contoh: 100" style="width: 100%; padding: 10px; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1px solid #333; color: white;">
+        </div>
+        
+        <button onclick="createRedeemCode()" style="width: 100%; padding: 12px; background: var(--accent-blue); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; margin-bottom: 20px;">Buat Kode Baru</button>
+
+        <h4 style="margin-bottom: 10px; border-top: 1px solid #333; padding-top: 15px; font-size: 0.95rem;">History Kode Dibuat</h4>
+        <div id="redeem-history-list" style="max-height: 110px; overflow-y: auto; font-size: 0.85rem; color: #aaa; display: flex; flex-direction: column; gap: 10px; padding-right: 4px;">
+            <!-- Riwayat akan diload oleh JS -->
+        </div>
+    </div>
+</div>
+
+
+    <!-- =========================================
+         LAYAR AUTENTIKASI (LOGIN / REGISTER)
+         ========================================= -->
+    <div id="auth-screen" style="user-select: none;">
+        <div class="auth-layout">
+            
+            <div class="auth-form-container">
+                <div class="auth-card">
+                    
+                    <!-- FORM LOGIN -->
+                    <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
+                        <div class="auth-header animate-item delay-1">
+                            <h2>Sign In</h2>
+                            <p>Silahkan masuk ke akun anda.</p>
+                        </div>
+
+                        <div class="input-group animate-item delay-2">
+                            <i class="ri-mail-line"></i>
+                            <input type="email" class="auth-input" placeholder="Email Address" required>
+                        </div>
+                        
+                        <div class="input-group animate-item delay-3">
+                            <i class="ri-lock-line"></i>
+                            <input type="password" class="auth-input" placeholder="Password" required>
+                        </div>
+
+                        <button type="submit" class="auth-btn animate-item delay-4">Log In</button>
+                        
+                        <div class="auth-divider animate-item delay-4">Or continue with</div>
+                        
+                        <button type="button" class="google-btn animate-item delay-4" onclick="handleGoogleLogin()">
+                            <i class="ri-google-fill" style="font-size: 1.2rem; color: #D4D4D4;"></i> Continue with Google
+                        </button>
+
+
+                        <div class="auth-switch animate-item delay-4">
+                            Belum punya akses? <a onclick="toggleAuthMode('register')">Daftar sekarang</a>
+                        </div>
+                    </form>
+
+                    <!-- FORM REGISTER -->
+                    <form id="register-form" class="auth-form" onsubmit="handleRegister(event)">
+                        <div class="auth-header animate-item delay-1">
+                            <h2>Buat Akses</h2>
+                            <p>Daftarkan akun baru Anda.</p>
+                        </div>
+
+                        <div class="input-group animate-item delay-2">
+                            <i class="ri-user-line"></i>
+                        <input type="text" class="auth-input" placeholder="Username" maxlength="10" required>
+                        </div>
+
+                        <div class="input-group animate-item delay-2">
+                            <i class="ri-mail-line"></i>
+                            <input type="email" class="auth-input" placeholder="Email Address" required>
+                        </div>
+                        
+                        <div class="input-group animate-item delay-3">
+                            <i class="ri-lock-line"></i>
+                            <input type="password" class="auth-input" placeholder="Password" required>
+                        </div>
+
+                        <div class="input-group animate-item delay-3">
+                            <i class="ri-calendar-line"></i>
+                            <input type="date" class="auth-input" required title="Tanggal Lahir">
+                        </div>
+
+                        <div class="checkbox-group animate-item delay-4">
+                            <input type="checkbox" id="tos-checkbox" required>
+                            <label for="tos-checkbox">Saya menyetujui Syarat dan Ketentuan serta Kebijakan Privasi yang berlaku.</label>
+                        </div>
+
+                        <button type="submit" class="auth-btn animate-item delay-4">Register</button>
+
+                        <div class="auth-switch animate-item delay-4">
+                            Sudah punya akses? <a onclick="toggleAuthMode('login')">Log In</a>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+    
+    <div class="settings-container" id="settings-screen" style="display: none; opacity: 0; transition: all 0.5s ease;">
+        <header class="chat-header" style="justify-content: flex-start; gap: 15px;">
+            <button class="icon-btn" onclick="closeSettings()" title="Kembali"><i class="ri-arrow-left-line"></i></button>
+            <h2 style="font-size: 1.1rem; font-weight: 600;">Settings</h2>
+        </header>
+
+        <div class="settings-content">
+            <div class="setting-group center-content" style="border: none; background: transparent; padding-top: 0; box-shadow: none;">
+                <div class="profile-pic-wrapper" title="Ganti Foto Profil">
+                    <label for="upload-pic" style="cursor: pointer; display: block; position: relative; border-radius: 50%; overflow: hidden; width: 100%; height: 100%;">
+                        <img id="setting-profile-pic" src="" alt="Profile">
+                        <div class="pic-overlay"><i class="ri-camera-fill"></i></div>
+                    </label>
+                    <input type="file" id="upload-pic" accept="image/*" style="display: none;" onchange="handleProfileUpload(event)">
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <label>Username</label>
+                <div class="input-with-btn">
+                    <input type="text" id="setting-username" maxlength="10">
+                    <button class="save-btn icon-only" onclick="saveUsername()" title="Simpan"><i class="ri-check-line"></i></button>
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <label>Bio Info</label>
+                <div class="input-with-btn">
+                    <input type="text" id="setting-bio" maxlength="15" placeholder="Tuliskan bio anda disini...">
+                    <button class="save-btn icon-only" onclick="saveBio()" title="Simpan"><i class="ri-check-line"></i></button>
+                </div>
+            </div>
+
+
+            <div class="setting-group" id="setting-password-group">
+                <label>Ganti Password</label>
+                <div class="input-with-btn">
+                    <input type="password" id="setting-password" placeholder="Password baru...">
+                    <button class="save-btn icon-only" onclick="savePassword()" title="Simpan"><i class="ri-check-line"></i></button>
+                </div>
+            </div>
+
+            <div class="setting-group" style="user-select: none;">
+                <label>Badge Profil</label>
+                <div class="badge-display">
+                    <div class="badge-item" onclick="saveBadge('none')" id="badge-none">
+                        <i class="ri-forbid-line"></i> Kosong
+                    </div>
+                    <div class="badge-item" onclick="saveBadge('ri-settings-5-fill')" id="badge-ri-settings-5-fill">
+                        <i class="ri-settings-5-fill"></i> Gear
+                    </div>
+                    <div class="badge-item" onclick="saveBadge('ri-verified-badge-fill')" id="badge-ri-verified-badge-fill">
+                        <i class="ri-verified-badge-fill"></i> Verified
+                    </div>
+                    <div class="badge-item" id="badge-dev" onclick="gantiBadgeUser('dev')">
+                    <span class="dev-badge-tag" >DEV</span>
+                </div>
+
+                </div>
+            </div>
+            
+                                        <!-- INFO UID (Read-Only) -->
+            <div class="setting-group" style="user-select: text;">
+                <label>User ID (UID)</label>
+                <div id="setting-uid" style="font-family: monospace; font-size: 0.85rem; color: #aaa; background: rgba(255,255,255,0.05); padding: 12px 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.05); word-break: break-all; letter-spacing: 1px;">
+                    Loading...
+                </div>
+            </div>
+
+            <!-- INFO METODE LOGIN (Read-Only) -->
+            <div class="setting-group">
+                <label>Metode Login</label>
+                <div id="setting-login-type" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.05); padding: 10px 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.05);">
+                    <!-- Ikon dan Teks akan diisi otomatis oleh JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+<div class="settings-container futuristic-panel" id="group-screen" style="display: none; opacity: 0; transition: all 0.5s ease; z-index: 800;">
+    <header class="chat-header group-panel-header" style="justify-content: space-between; position: fixed; width: 100%; box-sizing: border-box; background: #000; border-bottom: 1px solid #222; z-index: 90;">
+        <div style="display: flex; gap: 15px; align-items: center;">
+            <button class="icon-btn close-panel-btn" onclick="closeGroupScreen()" title="Kembali"><i class="ri-arrow-left-line"></i></button>
+            <h2 style="font-size: 1rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;">Create Group</h2>
+        </div>
+    </header>
+
+    <div class="settings-content group-panel-content" style="padding-top: 80px; box-sizing: border-box;">
+        
+        <div class="group-form-section">
+            <div class="section-meta">
+                <span class="meta-index">[01]</span>
+                <label for="group-name-input">Nama Group</label>
+            </div>
+            <div class="modern-input-wrapper">
+                <input type="text" id="group-name-input" placeholder="Nama group..." maxlength="20" autocomplete="off">
+            </div>
+        </div>
+
+        <div class="group-form-section">
+            <div class="section-meta">
+                <span class="meta-index">[02]</span>
+                <label>Make an AI Group</label>
+            </div>
+            <p class="section-instruction">Pilih dua sifat engine ai di bawah ini sebagai member group. untuk mode chat group, masih dalam tahap pengembangan. maaf jika kinerja ai kami kurang memadai.</p>
+            
+            <div class="group-setup-grid dynamic-node-grid" id="group-members-grid">
+                </div>
+        </div>
+
+        <div class="group-action-wrapper">
+            <button onclick="createGroupChat()" id="btn-create-group" class="futuristic-action-btn">
+                <i class="ri-group-line"></i> Buat Group
+            </button>
+        </div>
+
+    </div>
+</div>
+
+
+
+    <!-- =========================================
+         LAYAR CHAT UTAMA
+         ========================================= -->
+    
+    <div class="chat-container" id="chat-screen">
+        
+        <header class="chat-header" style="user-select: none;">
+            <div class="profile-section">
+                <div class="profile-pic-container">
+                    <img src="noerav2.png" alt="Noera V2" class="profile-pic">
+                </div>
+                <div class="profile-info">
+                    <div class="name-wrapper ai-name-wrapper" style="position: relative; cursor: pointer; user-select: none;">
+                        <h2 style="font-size: 14px;">Noera V2</h2>
+                        <img src="yao.webp" alt="AI Badge" style="width: 14px; height: 14px; object-fit: contain;">
+                        
+<div class="ai-menu-popup">
+    <div class="menu-item" id="menu-customize" onclick="openAiCustomize()"><i class="ri-palette-line"></i> Customize</div>
+    <div class="menu-item" id="menu-badge" onclick="openBadgeScreen()"><i class="ri-award-line"></i> Badge</div>
+    <div class="menu-item" id="menu-sifat" onclick="openSifatScreen()"><i class="ri-brain-line"></i> Ganti Sifat</div>
+    <div class="menu-item" id="menu-group" onclick="openGroupScreen()"><i class="ri-group-line"></i> Buat Group</div>
+    <div style="border-top:1px solid #333; margin-top:8px; padding-top:8px;"></div>
+    <div class="menu-item" id="menu-reset" onclick="executeResetAi()"><i class="ri-refresh-line"></i> Reset AI</div>
+</div>
+                    </div>
+                    
+                    <span class="status-text">noERA V2</span>
+                </div>
+            </div>
+            
+<div class="header-actions" style="display: flex; gap: 10px; align-items: center;">
+    
+    
+    <!-- WRAPPER HISTORY CHAT (HOVER) -->
+    <div class="history-wrapper" style="position: relative;">
+        <button class="icon-btn" title="History"><i class="ri-layout-5-line"></i></button>
+        
+        <!-- POPUP HISTORY -->
+        <div class="history-popup">
+            <div class="history-header">
+                <span>History</span>
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    <button class="icon-only-btn" onclick="confirmDeleteAllChats()" title="Hapus Semua Obrolan" style="color: #D4D4D4; font-size: 1.1rem;"><i class="ri-delete-bin-6-line"></i></button>
+                    <button class="icon-only-btn" onclick="startNewChat()" title="New Chat"><i class="ri-add-line"></i></button>
+                </div>
+            </div>
+            <div id="history-list" class="history-list">
+                <div class="empty-history">No History</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- MENU TITIK TIGA -->
+    <div class="menu-wrapper-container" style="position: relative;">
+        <button class="icon-btn" title="Menu"><i class="ri-more-2-fill"></i></button>
+        <div class="menu-wrapper">
+            <div class="menu-user-info">
+                <img id="nav-profile-pic" src="default.jpg" alt="Profile">
+                <div style="display: flex; flex-direction: column; justify-content: center;">
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <span id="nav-dev-badge-left" class="dev-badge-tag" style="display: none;">DEV</span>
+                        <span id="nav-profile-name">Loading...</span>
+                        <i id="nav-profile-badge" class="" style="display: none; font-size: 12px; color: #fff;"></i>
+                    </div>
+                    <span id="nav-profile-bio" style="font-size: 7px; color: #888; margin-top: 2px; display: none; line-height: 1;"></span>
+                </div>
+            </div>
+            <div class="menu-item" onclick="openSettings()"><i class="ri-settings-4-line"></i> Settings</div>
+            <div class="menu-item" onclick="openAbout()"><i class="ri-information-line"></i> About Us</div>
+            <div class="menu-item" onclick="openStore()"><i class="ri-shopping-bag-line"></i> Store</div>
+            <div class="menu-item" onclick="openDonation()"><i class="ri-hand-heart-line"></i> Donation</div>
+            <div class="menu-item" onclick="openRedeem()"><i class="ri-ticket-2-line"></i> Redeem Code</div>
+            <div style="border-top:1px solid #333; margin-top:8px; padding-top:8px;"></div>
+            <div class="menu-item" onclick="logout()"><i class="ri-logout-box-r-line"></i> Log Out</div>
+        </div>
+    </div>
+</div>
+
+        </header>
+
+        <main class="chat-box" id="chat-box"></main>
+                     <!-- NOTIFIKASI ELEMENT -->
+    <div id="custom-notify">Fitur Mode Mendalam masih dalam tahap pembangunan.</div>
+
+        <footer class="chat-input-wrapper">
+            <input type="file" id="chat-image-input" accept="image/*" style="display: none;" onchange="handleChatImageUpload(event)">
+            <div id="image-preview-container" style="display: none; position: relative; margin: 0 15px 10px 15px; width: fit-content;">
+                <img id="image-preview" src="" style="max-height: 100px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2);">
+                <button onclick="removeImagePreview()" style="position: absolute; top: -8px; right: -8px; background: #8B0000; color: white; border: none; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.5);">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+            
+                        <!-- 1. PREVIEW GAMBAR BIASA (Kembali ke atas) -->
+            <div id="image-preview-container" style="display: none; position: relative; margin: 0 15px 10px 15px; width: fit-content;">
+                <img id="image-preview" src="" style="max-height: 100px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2);">
+                <button onclick="removeImagePreview()" style="position: absolute; top: -8px; right: -8px; background: #8B0000; color: white; border: none; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.5);">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+
+            
+            <div class="input-container">
+                <div class="attach-wrapper">
+                    <i class="ri-add-line" title="Add Attachment"></i>
+                    <div class="attach-popup" style="user-select: none;">
+                        <div class="popup-section">Attachments</div>
+<div class="popup-item" id="attach-gambar" onclick="document.getElementById('chat-image-input').click(); document.querySelector('.attach-popup').classList.remove('show');"><i class="ri-image-line"></i> Gambar</div>
+<div class="popup-item" id="attach-inventory" onclick="openInventory(); document.querySelector('.attach-popup').classList.remove('show');"><i class="ri-briefcase-line"></i> Inventory</div>
+                        <div class="popup-section" style="border-top:1px solid #333; margin-top:8px; padding-top:12px;">AI MODE</div>
+                        <div id="mode-biasa" class="popup-item mode-active" onclick="setMode('biasa')">Biasa</div>
+<div id="mode-mendalam" class="popup-item" onclick="setMode('mendalam')">Mendalam</div>
+                    </div>
+                </div>
+                
+                <!-- 2. PREVIEW GIFT/INVENTORY (Kecil di dalam kolom input) -->
+                <div id="gift-preview-container" style="display: none; position: relative; align-items: center; margin-right: 4px; margin-bottom: 2px;">
+                    <img id="gift-preview" src="" style="width: 24px; height: 24px; object-fit: contain; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2);">
+                    <button onclick="removeGiftPreview()" style="position: absolute; top: -6px; right: -6px; background: #8B0000; color: white; border: none; border-radius: 50%; width: 14px; height: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.5);">
+                        <i class="ri-close-line"></i>
+                    </button>
+                </div>
+                
+                <textarea id="message-input" rows="1" placeholder="Tuliskan pesanmu..."></textarea>
+                
+                <div class="send-btn-wrapper" id="send-btn-wrapper">
+                    <button class="send-btn" id="send-btn" title="Send Message">
+                        <i class="ri-send-plane-2-fill"></i>
+                    </button>
+                </div>
+            </div>
+        </footer>
+        
+    </div>
+
+<div id="crop-modal" class="crop-modal-overlay" style="display:none;">
+    <div class="crop-modal-container">
+        <div class="crop-modal-header">
+            <h3>Sesuaikan Foto</h3>
+            <button onclick="closeCropper()" class="crop-close-btn"><i class="ri-close-line"></i></button>
+        </div>
+        
+        <div class="crop-modal-body">
+            <img id="image-to-crop" style="max-width:100%; display:block;">
+        </div>
+        
+        <!-- Footer / Tombol Aksi -->
+        <div class="crop-modal-footer">
+            <button onclick="closeCropper()" class="crop-btn-cancel">Batal</button>
+            <!-- Class diubah menjadi crop-btn-outline agar rapi di CSS -->
+            <button onclick="saveOriginalImage()" class="crop-btn-outline">Simpan Tanpa Crop</button>
+            <button onclick="confirmCrop()" class="crop-btn-save" id="crop-save-btn">
+                <i class="ri-check-line"></i> Crop & Simpan
+            </button>
+        </div>
+
+
+    </div>
+</div>
+
+<!-- =========================================
+     LAYAR INVENTORY (BARANG)
+     ========================================= -->
+<div id="inventory-modal" class="custom-modal-overlay" style="display: none; z-index: 1000;">
+    <div class="custom-modal-box" style="max-width: 350px; width: 90%; background: var(--bg-surface); padding: 0; overflow: hidden;">
+        <div class="crop-modal-header" style="border-bottom: 1px solid var(--border-color); padding: 15px 20px; background: rgba(255,255,255,0.02);">
+            <h3 style="margin: 0; color: #fff; display: flex; align-items: center; gap: 8px;"> Inventory
+            </h3>
+            <button onclick="closeInventory()" style="background: none; border: none; color: #888; font-size: 1.5rem; cursor: pointer; transition: color 0.2s;"><i class="ri-close-line"></i></button>
+        </div>
+        <div style="padding: 20px;">
+            <div class="inventory-grid">
+                <!-- 3 Box Terisi -->
+                <div class="inventory-item" onclick="sendItem('botol.png', 'Air Minum')" title="Botol Air">
+                    <img src="botol.png" alt="Botol">
+                    <span class="item-count">∞</span>
+                </div>
+                <div class="inventory-item" onclick="sendItem('sate.png', 'Sate')" title="Makanan">
+                    <img src="sate.png" alt="Makanan">
+                    <span class="item-count">∞</span>
+                </div>
+                <div class="inventory-item" onclick="sendItem('bucket.png', 'Bucket Bunga')" title="Bunga">
+                    <img src="bucket.png" alt="Bunga">
+                    <span class="item-count">∞</span>
+                </div>
+                <div class="inventory-item" onclick="sendMoneyItem('uang.png', 'Uang')" title="Uang">
+                    <img src="uang.png" alt="Uang">
+                    <span class="item-count">∞</span>
+                </div>
+
+                
+                <!-- 7 Box Kosong (Total 10) -->
+                <div class="inventory-item empty"></div>
+                <div class="inventory-item empty"></div>
+                <div class="inventory-item empty"></div>
+                <div class="inventory-item empty"></div>
+                <div class="inventory-item empty"></div>
+                <div class="inventory-item empty"></div>
+                <div class="inventory-item empty"></div>
+            </div>
+            <p style="text-align: center; font-size: 0.75rem; color: #888; margin-top: 15px;">Klik item untuk memberikannya kepada AI.</p>
+        </div>
+    </div>
+</div>
+
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+    <script src="script.js"></script>
+
+
+</body>
+</html>
